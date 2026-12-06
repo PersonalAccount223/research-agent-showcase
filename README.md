@@ -28,7 +28,3 @@ flowchart LR
 调研结论依赖不同来源的证据。例如评估是否扩量，公开资料可以提供流量变化，知识库可以提供判断条件，数仓可以提供订单和退款数据。架构把这些任务分给不同子 Agent，由主控统一收集结果。 [主控与子 Agent 编排](source/agent/main_agent.py)
 
 前端通过 WebSocket 接收任务进度，后端用会话 ID 关联执行事件、上传文件和生成的报告。演示用两条案例展示证据齐全与缺少关键数据的路径。 [API 与 WebSocket 实现](source/api/server.py) · [会话上下文](source/api/context.py)
-
-## 参考来源
-
-应用中的部分工具和基础模块与本地 `deep_search_pro` 参考实现有重合，包括文件读取、Markdown/PDF 导出和路径处理。参考实现的再发布许可尚待核实。
