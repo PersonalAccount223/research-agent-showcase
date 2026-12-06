@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeepSearch · 研究工作台</title>
+  <link rel="stylesheet" href="/frontend/style.css">
+  <script src="/frontend/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="/"><span class="brand-icon">D<span>↗</span></span><span>DeepSearch<small>研究工作台</small></span></a>
+    <button id="new-session" class="new-session">＋ 新建会话</button>
+    <div class="sidebar-label">当前会话</div>
+    <div class="session-name">研究与资料整理</div>
+    <code id="session-id"></code>
+    <div class="sidebar-bottom"><span class="dot" id="connection-dot"></span><span id="connection-status" role="status">正在连接</span><button id="reconnect" class="link-button">重连</button></div>
+  </aside>
+  <main>
+    <header><div><span class="eyebrow">RESEARCH WORKSPACE</span><h1>把问题交给研究助手</h1></div><span id="task-status" class="status">等待提问</span></header>
+    <div class="workspace">
+      <section class="conversation" aria-label="对话">
+        <div id="messages" class="messages" aria-live="polite">
+          <div id="welcome" class="welcome"><span class="welcome-symbol">✳</span><h2>从一个好问题开始</h2><p>检索网络、查询数据库、参考知识库，<br>也可以结合你的文件，整理成一份报告。</p><div class="suggestions"><button data-query="请帮我检索进化多任务优化的研究方向，并整理一份报告。">检索研究方向 <span>↗</span></button><button data-query="请先读取我上传的文件，梳理核心内容，并生成 Markdown 报告。">分析上传资料 <span>↗</span></button></div></div>
+        </div>
+        <form id="task-form" class="composer">
+          <div id="attachments" class="attachments"></div>
+          <label for="query" class="sr-only">输入研究问题</label>
+          <textarea id="query" rows="3" placeholder="描述你的问题，或上传文件后告诉助手要做什么…" required></textarea>
+          <div class="composer-bottom"><label class="upload-button" for="file-input">＋ 添加文件</label><input id="file-input" type="file" multiple hidden><span class="keyboard-hint">Ctrl / ⌘ + Enter 发送</span><button id="submit" type="submit">发送问题 <span>↑</span></button></div>
+        </form>
+        <div id="notice" class="notice" role="status"></div>
+      </section>
+      <aside class="inspector">
+        <section><div class="section-header"><h2>执行过程</h2><span id="event-count">0 条事件</span></div><div id="events" class="events"><p class="empty">提交问题后，调用过程会显示在这里。</p></div></section>
+        <section class="files-section"><div class="section-header"><h2>会话文件</h2><button id="refresh-files" class="link-button">刷新 ↻</button></div><div id="files"><p class="empty">上传资料与生成的文件将在这里显示。</p></div></section>
+      </aside>
+    </div>
+    <footer>网络搜索 · 数据库查询 · 知识库问答 · 文档生成</footer>
+  </main>
+</body>
+</html>

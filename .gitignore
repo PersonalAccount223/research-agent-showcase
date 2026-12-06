@@ -1,0 +1,11 @@
+.env
+.env.*
+__pycache__/
+*.py[cod]
+.venv/
+node_modules/
+!.env.example
+logs/
+output/
+upload/
+dist/

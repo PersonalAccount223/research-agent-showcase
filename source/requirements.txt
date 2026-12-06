@@ -1,0 +1,21 @@
+deepagents
+fastapi
+langchain
+langchain-core
+langchain-openai
+langgraph
+Markdown
+mysql-connector-python
+openpyxl
+pandas
+pydantic
+pypdf
+python-docx
+python-dotenv
+python-multipart
+PyYAML
+pywin32; sys_platform == "win32"
+ragflow-sdk
+requests
+tavily-python
+uvicorn[standard]
