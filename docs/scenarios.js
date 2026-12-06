@@ -16,6 +16,9 @@ const edges = [
 const scenarios = [
   {
     title: "商品 A 的投放要扩大吗？",
+    name: "投放复盘",
+    context: "对比活动周与上一周的表现，核对现有证据是否足以支持追加投放。",
+    facts: [["访问量变化", "+20%"], ["活动周成交", "120 单"], ["退款率", "5%"]],
     jobs: ["核对推广变化", "找到扩量条件", "查看成交和退款"],
     evidence: [
       ["投放简报", "访问量比上周增长 20%。"],
@@ -28,6 +31,9 @@ const scenarios = [
   },
   {
     title: "商品 B 可以报名下周促销吗？",
+    name: "促销报名审核",
+    context: "将当前可售库存与活动报名门槛比较，判断是否需要先补货。",
+    facts: [["当前库存", "130 件"], ["报名门槛", "200 件"], ["库存缺口", "70 件"]],
     jobs: ["核对活动安排", "查询报名条件", "查看可售库存"],
     evidence: [
       ["活动简报", "平台活动预计持续 7 天。"],
@@ -37,10 +43,10 @@ const scenarios = [
     recommendation: "暂缓报名",
     rationale: "可售库存比报名门槛少 70 件。确认补货后再决定是否报名。",
   },
-].map(({ title, jobs, evidence, gap, recommendation, rationale }) => {
+].map(({ title, name, context, facts, jobs, evidence, gap, recommendation, rationale }) => {
   const evidenceRows = gap ? [...evidence, gap.slice(1)] : evidence;
   return {
-    title,
+    title, name, context,
     frames: [
       { id:"question", summary:"收到调研问题", input:title, output:"问题进入主控 Agent，等待拆解。" },
       { id:"plan", via:[["question","plan"]], summary:"主控拆成 3 项取证任务", input:title, output:jobs.join("\n") },
@@ -52,6 +58,6 @@ const scenarios = [
       ] : []),
       { id:"report", via:[["check","report"]], summary:"交付带来源的调研报告", input:evidenceRows.map(([name])=>name).join(" · "), output:recommendation+"。"+rationale },
     ],
-    result:{ value:recommendation, description:rationale, headers:["模拟来源","证据"], rows:evidenceRows },
+    result:{ value:recommendation, description:rationale, facts, headers:["证据来源","关键发现"], rows:evidenceRows },
   };
 });

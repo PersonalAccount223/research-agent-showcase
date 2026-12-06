@@ -1,11 +1,12 @@
 const byId = (id) => document.getElementById(id);
-const picker = byId("scenario");
+const caseList = byId("scenario");
 const graph = byId("graph");
 const canvas = byId("wires");
 const ctx = canvas.getContext("2d");
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const nodeButtons = new Map();
 const key = (from, to) => from + "/" + to;
+let caseIndex = 0;
 let position = -1;
 let selected = nodes[0][0];
 let timer = null;
@@ -39,10 +40,55 @@ for (const [id, label, descriptor, x, y] of nodes) {
   });
   nodeButtons.set(id, button);
 }
-for (const [index, {title}] of scenarios.entries()) picker.add(new Option(title, String(index)));
+const caseButtons = scenarios.map(({name}, index) => {
+  const button = create(caseList, "button", name, "case-button");
+  button.type = "button";
+  button.addEventListener("click", () => loadCase(index));
+  return button;
+});
+
+function showView(name) {
+  const showResult = name === "result";
+  byId("result-view").hidden = !showResult;
+  byId("trace-view").hidden = showResult;
+  byId("show-result").setAttribute("aria-pressed", String(showResult));
+  byId("show-trace").setAttribute("aria-pressed", String(!showResult));
+  if (!showResult) refreshWires();
+}
+
+function records(frame) {
+  return frame.group || [frame];
+}
+
+function record(entry) {
+  history.set(entry.id, entry);
+  for (const [from, to] of entry.via || []) usedEdges.add(key(from, to));
+}
+
+function loadCase(index) {
+  caseIndex = index;
+  reset();
+  const { title, context, frames } = scenario();
+  byId("case-question").textContent = title;
+  byId("case-context").textContent = context;
+  caseButtons.forEach((button, item) => button.setAttribute("aria-pressed", String(item === index)));
+  for (const frame of frames) {
+    current = records(frame);
+    current.forEach(record);
+    addEvents();
+  }
+  selected = current[current.length - 1].id;
+  current = [];
+  position = frames.length - 1;
+  renderNodes();
+  renderDetail();
+  renderResult();
+  updateControls();
+  showView("result");
+}
 
 function scenario() {
-  return scenarios[Number(picker.value)];
+  return scenarios[caseIndex];
 }
 
 function isComplete() {
@@ -97,17 +143,51 @@ function addEvents() {
   byId("event-count").textContent = list.children.length + " 条";
 }
 
+function downloadResult(result) {
+  const isQuery = Boolean(result.sql);
+  const csvCell = (value) => '"' + value.replaceAll('"', '""') + '"';
+  const content = isQuery
+    ? '\ufeff' + [result.headers, ...result.rows].map((row) => row.map(csvCell).join(',')).join('\r\n')
+    : [
+        '# ' + scenario().title, '', '## 调研建议', '', result.value + '。' + result.description,
+        '', '## 证据', '', ...result.rows.map(([source, finding]) => '- ' + source + '：' + finding),
+        '', '数据来源：模拟案例。', '',
+      ].join('\n');
+  const type = isQuery ? 'text/csv;charset=utf-8' : 'text/markdown;charset=utf-8';
+  const url = URL.createObjectURL(new Blob([content], {type}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = scenario().name + (isQuery ? '-明细.csv' : '-报告.md');
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function renderResult() {
   const output = byId("output");
   output.replaceChildren();
-  byId("result-state").textContent = isComplete() ? "已生成" : "待生成";
+
   if (!isComplete()) {
-    create(output, "p", "运行完成后显示案例结论和可核对的明细。", "muted empty");
+    create(output, "p", "本次结果还在生成，可切换到执行过程查看进度。", "muted empty");
     return;
   }
-  const {value, description, headers, rows} = scenario().result;
-  create(output, "h3", value, "result-value");
-  create(output, "p", description, "result-description");
+  const result = scenario().result;
+  const {value, description, facts, headers, rows, sql, params} = result;
+  const overview = create(output, "div", undefined, "result-overview");
+  create(overview, "p", sql ? "统计结果" : "决策建议", "result-label");
+  create(overview, "h3", value, "result-value");
+  create(overview, "p", description, "result-description");
+  const metrics = create(output, "dl", undefined, "metrics");
+  for (const [label, figure] of facts) {
+    const metric = create(metrics, "div");
+    create(metric, "dt", label);
+    create(metric, "dd", figure);
+  }
+  const tableHeader = create(output, "div", undefined, "output-heading");
+  create(tableHeader, "h3", sql ? "命中订单" : "证据和依据");
+  const download = create(tableHeader, "button", sql ? "下载明细" : "下载报告");
+  download.type = "button";
+  download.addEventListener("click", () => downloadResult(result));
+
   const table = create(output, "table");
   const header = table.createTHead().insertRow();
   for (const title of headers) create(header, "th", title).scope = "col";
@@ -116,10 +196,17 @@ function renderResult() {
     const row = body.insertRow();
     for (const cell of values) create(row, "td", cell);
   }
+  if (sql) {
+    const disclosure = create(output, "details", undefined, "sql-preview");
+    create(disclosure, "summary", "查看执行 SQL");
+    create(disclosure, "pre", sql);
+    create(disclosure, "p", params);
+  }
 }
 
 function updateControls() {
-  byId("run").textContent = timer !== null ? "暂停" : position < 0 || isComplete() ? "▶ 运行流程" : "▶ 继续运行";
+  byId("run").textContent = timer !== null ? "暂停" : position < 0 || isComplete() ? document.body.dataset.runLabel : "继续执行";
+  byId("run-state").textContent = isComplete() ? "案例结果已就绪" : timer !== null ? "正在处理案例" : position < 0 ? "等待执行" : "已暂停，可继续执行";
   byId("step").disabled = timer !== null || isComplete();
   byId("status").textContent = position < 0 ? "等待运行" : isComplete() ? "流程完成" : "阶段 " + (position + 1) + " / " + scenario().frames.length;
 }
@@ -150,11 +237,8 @@ function pause() {
 function advance() {
   if (isComplete()) return;
   const frame = scenario().frames[++position];
-  current = frame.group || [frame];
-  for (const entry of current) {
-    history.set(entry.id, entry);
-    for (const [from, to] of entry.via || []) usedEdges.add(key(from, to));
-  }
+  current = records(frame);
+  current.forEach(record);
   selected = current[0].id;
   selectedEvent = null;
   if (isComplete()) pause();
@@ -182,7 +266,7 @@ function drawWires(now = 0) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, w, h);
-  const axis = w <= 620 ? 1 : 0;
+  const axis = h > 400 ? 1 : 0;
   const bounds = graph.getBoundingClientRect();
   const location = new Map([...nodeButtons].map(([id, button]) => {
     const rect = button.getBoundingClientRect();
@@ -250,11 +334,13 @@ byId("run").addEventListener("click", () => {
     return;
   }
   if (isComplete()) reset();
-  timer = window.setInterval(advance, 1350);
+  showView("trace");
+  timer = window.setInterval(advance, 1150);
   advance();
 });
 byId("step").addEventListener("click", advance);
 byId("reset").addEventListener("click", reset);
-picker.addEventListener("change", reset);
+byId("show-result").addEventListener("click", () => showView("result"));
+byId("show-trace").addEventListener("click", () => showView("trace"));
 new ResizeObserver(refreshWires).observe(graph);
-reset();
+loadCase(0);
