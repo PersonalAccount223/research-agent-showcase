@@ -2,7 +2,7 @@
 
 针对一个经营调研问题，主控分派公开资料、知识库和数据库三类取证任务，汇总证据并生成可回溯来源的报告。
 
-**[核心源码](source/README.md) · [系统截图](assets/system-frontend.png) · [在线演示](https://personalaccount223.github.io/research-agent-showcase/) · [项目复盘](#项目复盘)**
+**[核心源码](source/README.md) · [系统截图](assets/system-frontend.png) · [在线演示](https://personalaccount223.github.io/zhiyan-research/) · [项目复盘](#项目复盘)**
 
 打开演示即可查看两份经营调研报告、核对证据并下载 Markdown。切换到「执行过程」可回看并行取证和证据补查。克隆后也可以直接打开 `docs/index.html`，用模拟数据在浏览器离线运行。
 
